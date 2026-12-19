@@ -78,8 +78,19 @@ const pool = new Pool({
   ...(CONNECTION_STRING ? { connectionString: CONNECTION_STRING } : {}),
   ssl: resolveSsl(),
   max: Number(process.env.PG_POOL_MAX) || 10,
-  idleTimeoutMillis: 30000,
+  // Close idle connections quickly: hosted poolers (Supabase) drop idle sockets,
+  // and TCP keepalive detects dead peers instead of failing a user request.
+  idleTimeoutMillis: Number(process.env.PG_IDLE_TIMEOUT_MS) || 10000,
+  keepAlive: true,
   connectionTimeoutMillis: Number(process.env.PG_CONNECT_TIMEOUT_MS) || 10000,
+});
+
+// Every pooled client gets an error listener so a dropped idle/checked-out socket
+// (ECONNRESET, pooler timeout...) is logged and recycled instead of crashing Node.
+pool.on("connect", (client) => {
+  client.on("error", (error) => {
+    console.error("[db] Client connection error (will be recycled):", error.message);
+  });
 });
 
 pool.on("error", (error) => {
@@ -115,22 +126,36 @@ function query(text, params = []) {
  * Run `fn(client)` inside a BEGIN/COMMIT transaction on a dedicated client.
  * Any thrown error triggers a ROLLBACK and is re-thrown to the caller.
  */
+/** Errors that mean the socket/connection is unusable and must not be pooled again. */
+function isConnectionError(error) {
+  const code = error && error.code;
+  if (!code) return false;
+  return (
+    ["ECONNRESET", "ECONNREFUSED", "EPIPE", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "57P01", "57P02", "57P03", "08P01"].includes(code) ||
+    /connection terminated|connection closed/i.test(String(error.message || ""))
+  );
+}
+
 async function withTransaction(fn) {
   const client = await pool.connect();
+  let broken = false;
   try {
     await client.query("BEGIN");
     const result = await fn(client);
     await client.query("COMMIT");
     return result;
   } catch (error) {
+    broken = isConnectionError(error);
     try {
       await client.query("ROLLBACK");
     } catch {
       /* ignore rollback failure — the original error is more useful */
+      broken = true;
     }
     throw error;
   } finally {
-    client.release();
+    // Destroy broken connections so the pool opens a fresh one on the next request.
+    client.release(broken);
   }
 }
 
