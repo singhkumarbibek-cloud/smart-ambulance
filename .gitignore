@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Legacy local SQLite files (the app now uses PostgreSQL / Supabase)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Local environment (contains DATABASE_URL + JWT_SECRET)
+.env
+
+# Optional: screenshots captured for the report
+docs/screenshots/

@@ -1,0 +1,28 @@
+# Render Blueprint — deploys the Node.js web service.
+# Database is external (Supabase PostgreSQL), so no persistent disk is needed.
+# In Render: New -> Blueprint -> pick this repo -> set DATABASE_URL when prompted.
+services:
+  - type: web
+    name: smart-ambulance-dispatch
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: PGSSL
+        value: require
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: SIM_SPEED_FACTOR
+        value: "20"

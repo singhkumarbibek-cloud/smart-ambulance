@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Smart Ambulance Dispatch and Hospital Recommendation System — academic decision-support prototype (simulated data)." />
+    <title>Smart Ambulance Dispatch &amp; Hospital Recommendation System</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1b3a'/%3E%3Cpath d='M28 14h8v14h14v8H36v14h-8V36H14v-8h14z' fill='%23ef4444'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/vendor/leaflet.css" />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <!-- App shell is rendered by js/app.js -->
+    <div id="app">
+      <div class="boot-screen">
+        <div class="boot-logo">✚</div>
+        <p>Loading Smart Ambulance Dispatch…</p>
+      </div>
+    </div>
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+    <div id="modal-root"></div>
+
+    <!-- Vendored libraries (no CDN needed at runtime) -->
+    <script src="/vendor/leaflet.js"></script>
+    <script src="/vendor/chart.umd.js"></script>
+    <script type="module" src="/js/app.js"></script>
+    <noscript>This application needs JavaScript enabled to run.</noscript>
+  </body>
+</html>
