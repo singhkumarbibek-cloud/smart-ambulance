@@ -7,6 +7,9 @@ An academic **decision-support prototype** that helps a 108-style emergency disp
 
 The app combines a rule-based recommendation engine (ambulance ETA + hospital ETA), an interactive Leaflet map, live ambulance tracking (simulated at ≈20× speed), role-based dashboards, dispatch history, analytics with Chart.js, and a built-in **Testing & Evaluation** page that runs 10 pre-loaded scenarios and compares prototype decision time with manual selection time.
 
+**Live demo:** https://smart-ambulance-dispatch-86eq.onrender.com  
+*(Deployed on Render's free tier — the first request after inactivity may take ~50 seconds while the instance wakes up.)*
+
 > **SDG 3 — Good Health and Well-being.** Faster, facility-aware dispatch decisions can reduce time-to-treatment in emergencies. This project is a **college societal-project prototype using simulated data**. It is **decision-support only** and is **not a replacement for India's emergency number 108** or for clinical judgement.
 
 ### Academic details
