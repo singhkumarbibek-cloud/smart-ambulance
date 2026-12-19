@@ -1,6 +1,11 @@
 # Smart Ambulance Dispatch & Hospital Recommendation System
 
-An academic **decision-support prototype** that helps a 108-style emergency dispatcher answer two questions in seconds:
+[![Live demo](https://img.shields.io/badge/live%20demo-online-brightgreen)](https://smart-ambulance-dispatch-86eq.onrender.com)
+![Node.js](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
+![Tests](https://img.shields.io/badge/Jest-20%20passing-brightgreen?logo=jest&logoColor=white)
+
+A **decision-support prototype** that helps a 108-style emergency dispatcher answer two questions in seconds:
 
 1. **Which available ambulance should be sent?** (nearest suitable unit, BLS vs ALS)
 2. **Which hospital should the patient be taken to?** (right facilities, free beds, free ICU bed)
@@ -10,19 +15,9 @@ The app combines a rule-based recommendation engine (ambulance ETA + hospital ET
 **Live demo:** https://smart-ambulance-dispatch-86eq.onrender.com  
 *(Deployed on Render's free tier — the first request after inactivity may take ~50 seconds while the instance wakes up.)*
 
-> **SDG 3 — Good Health and Well-being.** Faster, facility-aware dispatch decisions can reduce time-to-treatment in emergencies. This project is a **college societal-project prototype using simulated data**. It is **decision-support only** and is **not a replacement for India's emergency number 108** or for clinical judgement.
+> Built as a college societal project on **SDG 3 — Good Health and Well-being**. Faster, facility-aware dispatch decisions can reduce time-to-treatment in emergencies. This is a **prototype using simulated data**, **decision-support only**, and **not a replacement for India's emergency number 108** or for clinical judgement.
 
-### Academic details
-
-| | |
-|---|---|
-| Institution | BMS Institute of Technology & Management (BMSIT&M) |
-| Programme | III Semester — Societal Project |
-| Team | **Bibek Kumar Singh** (1BY25CS072) · **Alok Kumar Yadav** (1BY25CS036) · **Ronak M** (1TD25CS246) |
-| Guide | **Dr. Y S Kalai Vanigir** |
-| Theme | SDG 3 — Good Health and Well-being |
-
-All names, phone numbers, vehicle numbers, hospitals, coordinates, users and dispatches in the database are **simulated for academic demonstration**.
+All names, phone numbers, vehicle numbers, hospitals, coordinates, users and dispatches in the database are **simulated for demonstration**.
 
 ---
 
@@ -40,8 +35,7 @@ All names, phone numbers, vehicle numbers, hospitals, coordinates, users and dis
 - [API reference](#api-reference)
 - [Database schema](#database-schema)
 - [Testing](#testing)
-- [Screenshots (how to capture them for the report)](#screenshots-how-to-capture-them-for-the-report)
-- [Viva questions & answers](#viva-questions--answers)
+- [Screenshots](#screenshots)
 - [Limitations & future scope](#limitations--future-scope)
 - [Disclaimer](#disclaimer)
 
@@ -114,7 +108,7 @@ All names, phone numbers, vehicle numbers, hospitals, coordinates, users and dis
 
 ### Testing & Evaluation (admin only)
 
-- Available **only to Admin** — it is not shown in the Dispatcher sidebar, and the dispatcher role gets `403` from the evaluation API. Dispatchers do not use this page operationally; it is kept for academic verification/viva.
+- Available **only to Admin** — it is not shown in the Dispatcher sidebar, and the dispatcher role gets `403` from the evaluation API. It is a validation suite for verifying the recommendation logic against known scenarios, not an operational dispatch screen.
 - **10 pre-loaded emergency scenarios** (S01–S10) with expected best ambulance + expected best hospital.
 - Editable **manual selection time** (seconds) per scenario, persisted in PostgreSQL.
 - **Run all tests** executes the engine on a **clean copy of the seed dataset** with the offline fallback router (deterministic), performs **9 rule checks per scenario**, and shows Expected vs Actual, Pass/Fail, engine time (ms), prototype time (s) and time saved (%).
@@ -534,9 +528,9 @@ With the server running, any HTTP client can verify the main flows: login for al
 
 ---
 
-## Screenshots (how to capture them for the report)
+## Screenshots
 
-Run the app, then use **Win + Shift + S** (Windows Snipping Tool) or the browser's screenshot tool. Suggested set — save as `docs/screenshots/01-login.png` … `10-evaluation.png` for the report:
+Run the app and capture the main flows with **Win + Shift + S** (Windows Snipping Tool) or the browser's screenshot tool. Suggested set — save as `docs/screenshots/01-login.png` … `15-create-account.png`:
 
 | # | File name | Page & steps |
 |---|---|---|
@@ -560,40 +554,6 @@ Tips: use a ~1366×768 or 1440×900 window for readable screenshots, wait for th
 
 ---
 
-## Viva questions & answers
-
-**1. What problem does this project solve and how does it relate to SDG 3?**
-It reduces the time and guesswork in emergency dispatch: instead of calling multiple hospitals to check facilities and beds, the dispatcher enters the emergency once and immediately sees the best available ambulance and the most suitable hospital with free beds. Faster, appropriate hospital selection improves time-to-treatment, supporting SDG 3 (Good Health and Well-being). It is a decision-support prototype with simulated data, not a replacement for 108.
-
-**2. How does the ambulance recommendation engine work?**
-It considers only ambulances with status `Available`. For each, it computes the ETA from the ambulance to the patient using OSRM (or the offline Haversine × 1.3 fallback with traffic-dependent speeds). If the case requires ALS (Critical severity, or Heart Attack / Stroke category) and the unit is BLS, a +20 minute mismatch penalty is added. Score = ETA + penalty; the three lowest scores are returned with distance, ETA, type and a generated reason sentence.
-
-**3. How does the hospital recommendation engine work?**
-It first applies hard filters: the hospital must offer every required facility, have `available_beds > 0`, and have `icu_available > 0` if ICU is required. Each full match is scored by patient→hospital ETA plus a low-bed penalty (+6 min for ≤ 5 free beds, +3 min for ≤ 10, else 0). The three lowest scores are shown. If no hospital passes all filters, the engine returns `noFullMatch: true`, a warning, and the best partial matches listing exactly what is missing.
-
-**4. Why do you need a fallback router, and what is the formula?**
-The OSRM public demo server requires internet and may be slow or rate-limited. If it fails or exceeds the 2-second timeout, the server falls back to straight-line Haversine distance × 1.3 (to approximate road distance) with average speeds by traffic level: Low 45 km/h, Medium 32 km/h, High 20 km/h. ETA = distance ÷ speed × 60. This keeps the app working offline and gives deterministic results for the evaluation page and Jest tests.
-
-**5. What is the difference between BLS and ALS, and why the 20-minute penalty?**
-BLS (Basic Life Support) provides basic first aid and transport; ALS (Advanced Life Support) has paramedics and equipment such as defibrillators, ventilators and advanced drugs needed for critical cases, heart attacks and strokes. A 20-minute equivalent penalty strongly prefers an ALS unit for ALS-required cases, while still allowing a BLS unit only if it is dramatically closer (or the only option).
-
-**6. How is authentication and role-based access implemented?**
-Passwords are hashed with bcrypt (10 rounds) and never stored or returned in plain text. On login the server signs a JWT containing the user id and role, valid for 8 hours. The frontend stores it and sends it as a Bearer token; the server's `authenticate` middleware verifies it and `requireRole(...)` guards each route (e.g. only admin can create users/ambulances/hospitals and use Testing & Evaluation, hospital staff can update only their own hospital's beds/ICU/facilities, dispatchers/admins can recommend and dispatch). Public self-registration creates accounts with `is_approved = 0`; login is refused until an admin approves the account in User Management. Failed logins are rate-limited (10 per 15 minutes per IP) to slow brute-force attacks.
-
-**7. What happens when a dispatch is confirmed, and how is data consistency maintained?**
-`POST /api/dispatches` re-validates everything on the server, recalculates the routes and ETAs, and inside a single PostgreSQL transaction (`BEGIN … COMMIT` with `SELECT … FOR UPDATE` row locks): inserts the dispatch, sets the ambulance to `On Duty`, and decrements the hospital's `available_beds` (and `icu_available` if ICU is required). Database CHECK constraints and conditional updates prevent beds going negative or double-booking. If the same ambulance is already busy, it returns 409. Cancelling restores the beds and frees the ambulance; completing keeps the bed consumed and moves the ambulance to the hospital coordinates as `Available`.
-
-**8. How does live tracking work without real GPS?**
-It is a server-side simulation. When a dispatch is confirmed, the engine stores both route geometries and ETAs. A background ticker every 500 ms computes elapsed real time since `dispatched_at`: the ambulance moves along the route fractionally (at 20× speed so a 10-minute trip takes ~30 seconds, with a minimum 8 seconds per phase and a 3-second boarding pause), and the status changes `Dispatched → Reached Patient → Going to Hospital → Completed`. The tracking page polls the dispatch every ~700 ms and moves the Leaflet marker. Because progress is time-derived from the stored timestamp, refreshing the page or restarting the server does not lose progress.
-
-**9. How do you evaluate that the system is accurate and faster than manual dispatch?**
-The admin-only Testing & Evaluation page runs 10 predefined scenarios on a clean copy of the seed data with the offline deterministic router. For each scenario it performs 9 rule checks and compares the actual ambulance + hospital with the expected answers (scenario S10 expects no full match). Accuracy = passed ÷ 10 × 100 %. Decision time is compared as: prototype time = 20 s form entry + measured engine time in seconds; time saved = (manual time − prototype time) ÷ manual time × 100 %. Results: 10/10 passed (100 %), average manual time ≈ 108 s vs prototype ≈ 20 s, ≈ 81 % time saved, engine time under a millisecond with the fallback router.
-
-**10. What are the limitations and how would you take this to real deployment?**
-It uses simulated data and a simulated ambulance; there is no real GPS, no integration with 108/EMRI or hospital management systems, and ETAs from the public OSRM demo don't model live traffic or road closures. The database is already cloud PostgreSQL (Supabase), so data is shared across devices and survives redeploys; the Node server must stay a long-running process because the live-tracking simulator ticks in the background. In future: real GPS tracking via WebSockets, live traffic APIs, hospital API integration for real-time bed updates, PostGIS spatial indexes, offline/PWA support, multilingual voice input for callers, and validation with real emergency responders under data-privacy and medical-device regulations.
-
----
-
 ## Limitations & future scope
 
 **Limitations (current prototype)**
@@ -602,7 +562,7 @@ It uses simulated data and a simulated ambulance; there is no real GPS, no integ
 - **No real integrations** — not connected to 108/EMRI, hospital information systems, GPS devices, or ambulance AVL; live tracking is a speed-up simulation, not real telemetry.
 - **Routing** — OSRM's public demo server uses free-flow road times adjusted by a simple traffic multiplier; it has no live congestion, signals, one-way restrictions updates or road closures. The fallback is an approximation (Haversine × 1.3).
 - **Single-city seed areas** — the area dropdown has 28 Bengaluru localities (map click / geolocation still work anywhere for the formulas).
-- **Clinical logic is rule-based** — categories, facility requirements and ALS rules are simplified decision rules for academic study; they are not medical advice/clinical triage.
+- **Clinical logic is rule-based** — categories, facility requirements and ALS rules are simplified decision rules for this prototype; they are not medical advice/clinical triage.
 - **Hosting requirements** — the background simulator and WebSocket-free polling need an always-on Node process, so serverless platforms (Vercel/Netlify) are not suitable; free tiers on Render/Railway may sleep when idle, and Supabase free projects pause after ~7 days of inactivity. The app has no offline mode for the database (OSRM routing does have an offline fallback).
 - **Security scope** — demo JWT secret default, token in `localStorage`, no password reset / email verification / MFA / audit logging; must be hardened before real use.
 
@@ -620,4 +580,4 @@ It uses simulated data and a simulated ambulance; there is no real GPS, no integ
 
 ## Disclaimer
 
-This is an **academic societal-project prototype** (BMSIT&M, III Semester, SDG 3). All names, phone numbers, vehicles, hospitals, users, locations and dispatches are **simulated**. Recommendations are **decision-support only**, are generated by simplified rule-based logic, and must **not** be used for real medical emergencies. In an emergency in India, call **108** (or your local emergency service) immediately. The authors and institution accept no liability for use outside academic demonstration.
+This project started as a **college societal project on SDG 3 — Good Health and Well-being**. All names, phone numbers, vehicles, hospitals, users, locations and dispatches are **simulated**. Recommendations are **decision-support only**, are generated by simplified rule-based logic, and must **not** be used for real medical emergencies. In an emergency in India, call **108** (or your local emergency service) immediately. The authors accept no liability for use outside demonstration purposes.
